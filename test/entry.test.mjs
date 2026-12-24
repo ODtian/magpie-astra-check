@@ -56,5 +56,14 @@ test('real plugin hook through loopback HTTP: explicit selection, safe results, 
  const exported=JSON.stringify(report);assert(!/example\.invalid|REDACT_ME|UklGR|codex\/2/.test(exported));
  enabled=false;assert.equal((await send(spec)).status,409);assert.equal(reqs.length,4);
  assert.equal((await get('/service.js')).status,200);assert.equal((await get('/service.css')).status,200);
- const conf=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));assert.equal(conf.main,'./index.mjs');assert.deepEqual(conf.magpie.permissions,[]);
+ const conf=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));assert.equal(conf.main,'./index.mjs');assert.deepEqual(conf.magpie.permissions,[]);assert.deepEqual(conf.magpie.page.service,{port:36463,option:'port'});
+});
+
+test('a brief retired-host listener is retried on the exact assigned port', async t=>{
+ const occupied=http.createServer(),port=await listen(occupied),gw=await unused();
+ const child=fork(new URL('./fixture-host.mjs',import.meta.url),[String(port),String(gw)],{stdio:['ignore','ignore','ignore','ipc']});
+ const exited=once(child,'exit'),ready=once(child,'message');t.after(async()=>{if(child.exitCode===null){child.kill();await exited;}});
+ await delay(800);await close(occupied);
+ await Promise.race([ready,exited.then(()=>{throw Error('hook did not recover');}),delay(6000,null,{ref:false}).then(()=>{throw Error('hook did not signal ready');})]);
+ const page=await new Promise((ok,no)=>http.get('http://127.0.0.1:'+port+'/',r=>{let text='';r.setEncoding('utf8');r.on('data',b=>text+=b);r.on('end',()=>ok({status:r.statusCode,text}));}).on('error',no));assert.equal(page.status,200);assert(page.text.includes('GPT 模型检测'));
 });

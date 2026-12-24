@@ -1,6 +1,6 @@
 {
   "name": "magpie-astra-check",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Local-only, account-model-pinned GPT diagnostics on Magpie",
   "type": "module",
   "main": "./index.mjs",
@@ -36,12 +36,21 @@
       "titles": {
         "zh": "GPT 模型检测"
       },
-      "file": "page/index.html"
+      "file": "page/index.html",
+      "service": {
+        "port": 36463,
+        "option": "port"
+      }
     },
     "options": {
       "port": 36463,
       "gatewayPort": 3425
     },
     "permissions": []
-  }
+  },
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "magpie-page"
+  ]
 }
