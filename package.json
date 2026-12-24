@@ -1,7 +1,7 @@
 {
   "name": "magpie-astra-check",
-  "version": "1.0.0",
-  "description": "Local-only, account-pinned evidence for GPT-6.3 Astra routing on Magpie",
+  "version": "1.1.0",
+  "description": "Local-only, account-model-pinned GPT diagnostics on Magpie",
   "type": "module",
   "main": "./index.mjs",
   "files": [
@@ -26,15 +26,15 @@
   },
   "license": "MIT",
   "magpie": {
-    "name": "Astra 6.3 路由检查",
+    "name": "GPT 模型检测",
     "summary": {
-      "zh": "仅检查本机已登录且已启用的 Codex 订阅账号。按账号手动发起五种探测；指纹在本地计算。",
-      "en": "Manually probe one local Codex subscription at a time. Offline fingerprint scoring."
+      "zh": "仅检查本机已登录且已启用的 Codex 订阅账号。按账号、模型、推理强度手动发起五种探测；指纹在本地计算。",
+      "en": "Manually probe a selected GPT model and effort on one local Codex subscription. Offline fingerprint scoring."
     },
     "page": {
-      "title": "Astra 6.3 Check",
+      "title": "GPT Model Check",
       "titles": {
-        "zh": "Astra 6.3 路由检查"
+        "zh": "GPT 模型检测"
       },
       "file": "page/index.html"
     },

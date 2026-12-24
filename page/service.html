@@ -1,11 +1,15 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="ac" content="__ACCESS_NONCE__"><title>Astra 6.3 · 路由检查</title><link rel="stylesheet" href="service.css"><script defer src="service.js"></script></head><body><main>
-<header><span>MAGPIE · 本机工具</span><h1>Astra 6.3 路由检查</h1><p>测的是这次请求表现得像哪个模型，不是模型智力，也不能证明 OpenAI 最后使用了哪套权重。</p></header>
-<section><h2>1. 选择一个已登录的 ChatGPT 账号</h2><button id="refresh">读取本机账号</button> <select id="acct" aria-label="账号"><option value="">尚未选择</option></select><p>只列出已启用且开放 GPT-6.3 Astra 的内置 Codex 订阅账号。不会切换默认账号。</p></section>
-<section><h2>2. 选择检测</h2>
-<label><input type="checkbox" value="top_p" checked> 默认 top_p <small>1 次：读取 SSE 元数据。1.00 与 0.98 是社区观察，不是温度。</small></label>
-<label><input type="checkbox" value="audio" checked> 原生音频 <small>1 次：发送 1 秒静音 WAV，检查是否接受音频输入。不验证听力。</small></label>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="ac" content="__ACCESS_NONCE__"><title>GPT · 模型检测</title><link rel="stylesheet" href="service.css"><script defer src="service.js"></script></head><body><main>
+<header><span>MAGPIE · 本机工具</span><h1>GPT 模型检测</h1><p>对所选模型的指定请求进行观测：能力兼容性、路由异常信号和模型行为指纹。不是跑分，也不是后台模型身份证明。</p></header>
+<section><h2>1. 选择本机账号与模型</h2><button id="refresh">读取本机账号</button> <select id="acct" aria-label="账号"><option value="">尚未选择</option></select>
+<label for="model">请求模型</label><select id="model" aria-label="请求模型" disabled><option value="">先选账号</option></select>
+<label for="effort">推理强度 Reasoning effort</label><select id="effort" aria-label="推理强度" disabled><option value="default">默认（不发送 effort）</option></select>
+<p>只列出已启用的内置 Codex 订阅账号及其可请求的 GPT 模型；强度选项来自 Magpie 的模型目录。目录可能是供应商级别的，不保证每个账号支持所有强度。实际强度只有回显时才能观测。不会切换账号或降级模型。</p></section>
+<section><h2>2. 选择检测</h2><p id="model-note">请先选择模型。</p>
+<label><input type="checkbox" value="top_p"> 默认 top_p <small>1 次：读取 SSE 元数据。Astra 6.3 的 1.00 / 0.98 是社区观察，不是温度，其他模型只报告数值。</small></label>
+<label><input type="checkbox" value="audio"> 原生音频 <small>1 次：发送 1 秒静音 WAV，检查是否接受音频输入。不验证听力；不支持不等于路由异常。</small></label>
 <label><input type="checkbox" value="temperature"> 显式 temperature <small>1 次：传 0.2，区分明确拒绝、回显与没有回显。</small></label>
-<label><input type="checkbox" value="persistent"> Persistent / disabled <small>1 次：短请求尝试 Codex 的 disabled effort，不启动长时间任务。</small></label>
-<label><input type="checkbox" value="fingerprint"> Dubias 行为指纹 <small>3 次：每次约 300 个整数。89 个模型本地比对，同时给出 Astra、Luna 的名次。</small></label>
-</section><div class="actions"><button id="run">使用所选账号检测</button><button id="cancel" disabled>取消</button><b id="count"></b></div><p id="notice" role="status"></p>
-<section id="results" hidden><h2>结果</h2><div id="rows"></div><details><summary>查看可分享的观测记录（不含账号、凭据、对话或原始答复）</summary><pre id="raw"></pre></details></section></main></body></html>
+<label><input type="checkbox" value="persistent"> Persistent / disabled <small>1 次：本项固定发送 disabled，覆盖上方所选强度以检测参数支持，不启动长时间任务。不支持不等于路由异常。</small></label>
+<label><input type="checkbox" value="fingerprint"> Dubias 行为指纹 <small>3 次：每次约 300 个整数。89 个模型本地比对，报告所选模型的名次；若参考库未收录，标为未收录。</small></label>
+<p>能力探测用短指令「Reply only with OK.」；指纹用 SDK 的数字序列题。不会注入 Codex 完整系统提示词，减少提示混杂因素。与参考库的强度、系统环境不一定一致。</p>
+</section><div class="actions"><button id="run">使用所选账号和模型检测</button><button id="cancel" disabled>取消</button><b id="count"></b></div><p id="notice" role="status"></p>
+<section id="results" hidden><h2>结果</h2><p id="target"></p><div id="rows"></div><details><summary>查看可分享的观测记录（不含账号、凭据、对话或原始答复）</summary><pre id="raw"></pre></details></section></main></body></html>
