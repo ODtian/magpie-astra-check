@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="ac" content="__ACCESS_NONCE__"><title>Astra 6.3 · 路由检查</title><link rel="stylesheet" href="service.css"><script defer src="service.js"></script></head><body><main>
+<header><span>MAGPIE · 本机工具</span><h1>Astra 6.3 路由检查</h1><p>测的是这次请求表现得像哪个模型，不是模型智力，也不能证明 OpenAI 最后使用了哪套权重。</p></header>
+<section><h2>1. 选择一个已登录的 ChatGPT 账号</h2><button id="refresh">读取本机账号</button> <select id="acct" aria-label="账号"><option value="">尚未选择</option></select><p>只列出已启用且开放 GPT-6.3 Astra 的内置 Codex 订阅账号。不会切换默认账号。</p></section>
+<section><h2>2. 选择检测</h2>
+<label><input type="checkbox" value="top_p" checked> 默认 top_p <small>1 次：读取 SSE 元数据。1.00 与 0.98 是社区观察，不是温度。</small></label>
+<label><input type="checkbox" value="audio" checked> 原生音频 <small>1 次：发送 1 秒静音 WAV，检查是否接受音频输入。不验证听力。</small></label>
+<label><input type="checkbox" value="temperature"> 显式 temperature <small>1 次：传 0.2，区分明确拒绝、回显与没有回显。</small></label>
+<label><input type="checkbox" value="persistent"> Persistent / disabled <small>1 次：短请求尝试 Codex 的 disabled effort，不启动长时间任务。</small></label>
+<label><input type="checkbox" value="fingerprint"> Dubias 行为指纹 <small>3 次：每次约 300 个整数。89 个模型本地比对，同时给出 Astra、Luna 的名次。</small></label>
+</section><div class="actions"><button id="run">使用所选账号检测</button><button id="cancel" disabled>取消</button><b id="count"></b></div><p id="notice" role="status"></p>
+<section id="results" hidden><h2>结果</h2><div id="rows"></div><details><summary>查看可分享的观测记录（不含账号、凭据、对话或原始答复）</summary><pre id="raw"></pre></details></section></main></body></html>

@@ -1,0 +1,47 @@
+{
+  "name": "magpie-astra-check",
+  "version": "1.0.0",
+  "description": "Local-only, account-pinned evidence for GPT-6.3 Astra routing on Magpie",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "vendor",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "engines": {
+    "node": ">=22",
+    "magpie": ">=0.1.7060"
+  },
+  "dependencies": {
+    "lmfpd-sdk": "file:vendor/lmfpd-sdk"
+  },
+  "license": "MIT",
+  "magpie": {
+    "name": "Astra 6.3 路由检查",
+    "summary": {
+      "zh": "仅检查本机已登录且已启用的 Codex 订阅账号。按账号手动发起五种探测；指纹在本地计算。",
+      "en": "Manually probe one local Codex subscription at a time. Offline fingerprint scoring."
+    },
+    "page": {
+      "title": "Astra 6.3 Check",
+      "titles": {
+        "zh": "Astra 6.3 路由检查"
+      },
+      "file": "page/index.html"
+    },
+    "options": {
+      "port": 36463,
+      "gatewayPort": 3425
+    },
+    "permissions": []
+  }
+}
