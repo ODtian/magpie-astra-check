@@ -1,15 +1,95 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="ac" content="__ACCESS_NONCE__"><title>GPT · 模型检测</title><link rel="stylesheet" href="service.css"><script defer src="service.js"></script></head><body><main>
-<header><span>MAGPIE · 本机工具</span><h1>GPT 模型检测</h1><p>对所选模型的指定请求进行观测：能力兼容性、路由异常信号和模型行为指纹。不是跑分，也不是后台模型身份证明。</p></header>
-<section><h2>1. 选择本机账号与模型</h2><button id="refresh">读取本机账号</button> <select id="acct" aria-label="账号"><option value="">尚未选择</option></select>
-<label for="model">请求模型</label><select id="model" aria-label="请求模型" disabled><option value="">先选账号</option></select>
-<label for="effort">推理强度 Reasoning effort</label><select id="effort" aria-label="推理强度" disabled><option value="default">默认（不发送 effort）</option></select>
-<p>只列出已启用的内置 Codex 订阅账号及其可请求的 GPT 模型；强度选项来自 Magpie 的模型目录。目录可能是供应商级别的，不保证每个账号支持所有强度。实际强度只有回显时才能观测。不会切换账号或降级模型。</p></section>
-<section><h2>2. 选择检测</h2><p id="model-note">请先选择模型。</p>
-<label><input type="checkbox" value="top_p"> 默认 top_p <small>1 次：读取 SSE 元数据。Astra 6.3 的 1.00 / 0.98 是社区观察，不是温度，其他模型只报告数值。</small></label>
-<label><input type="checkbox" value="audio"> 原生音频 <small>1 次：发送 1 秒静音 WAV，检查是否接受音频输入。不验证听力；不支持不等于路由异常。</small></label>
-<label><input type="checkbox" value="temperature"> 显式 temperature <small>1 次：传 0.2，区分明确拒绝、回显与没有回显。</small></label>
-<label><input type="checkbox" value="persistent"> Persistent / disabled <small>1 次：本项固定发送 disabled，覆盖上方所选强度以检测参数支持，不启动长时间任务。不支持不等于路由异常。</small></label>
-<label><input type="checkbox" value="fingerprint"> Dubias 行为指纹 <small>3 次：每次约 300 个整数。89 个模型本地比对，报告所选模型的名次；若参考库未收录，标为未收录。</small></label>
-<p>能力探测用短指令「Reply only with OK.」；指纹用 SDK 的数字序列题。不会注入 Codex 完整系统提示词，减少提示混杂因素。与参考库的强度、系统环境不一定一致。</p>
-</section><div class="actions"><button id="run">使用所选账号和模型检测</button><button id="cancel" disabled>取消</button><b id="count"></b></div><p id="notice" role="status"></p>
-<section id="results" hidden><h2>结果</h2><p id="target"></p><div id="rows"></div><details><summary>查看可分享的观测记录（不含账号、凭据、对话或原始答复）</summary><pre id="raw"></pre></details></section></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="ac" content="__ACCESS_NONCE__">
+  <title>GPT 模型检测</title>
+  <link rel="stylesheet" href="service.css">
+  <script defer src="service.js"></script>
+</head>
+<body>
+<main>
+  <header class="page-head">
+    <div class="page-title">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-6 4 12 2-6h5"/><rect x="2.5" y="3" width="19" height="18" rx="5"/></svg></div>
+      <div><h1>GPT 模型检测</h1><p>路由观测与模型行为指纹</p></div>
+    </div>
+    <span id="connection" class="connection" data-state="loading"><i></i><span id="connection-text">连接本机网关</span></span>
+  </header>
+
+  <section class="card target-card" aria-labelledby="target-title">
+    <div class="card-head"><div><h2 id="target-title">检测目标</h2><span class="sub">仅使用本机 Codex 订阅账号</span></div>
+      <button type="button" id="refresh" class="quiet-btn" title="刷新本机账号" aria-label="读取本机账号"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.6 12a7.4 7.4 0 0 1 13-4.7L20 12M4 17v-5h5m10.4 0a7.4 7.4 0 0 1-13 4.7L4 12"/></svg><span>刷新</span></button>
+    </div>
+    <div class="fields">
+      <div class="field account-field"><label for="acct">账号</label><select id="acct" aria-label="账号"><option value="">正在读取…</option></select></div>
+      <div class="field model-field"><label for="model">请求模型</label><select id="model" aria-label="请求模型" disabled><option value="">先选账号</option></select></div>
+      <div class="field effort-field"><label for="effort">推理强度</label><select id="effort" aria-label="推理强度" disabled><option value="default">默认</option></select></div>
+    </div>
+    <div class="target-foot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 3 7v5c0 4.3 3.1 7.5 9 9 5.9-1.5 9-4.7 9-9V7z"/><path d="m8 12 3 3 5-6"/></svg>指定账号与模型，不自动降级或切换账号。</div>
+  </section>
+
+  <section class="card methods-card" aria-labelledby="methods-title">
+    <div class="card-head methods-head">
+      <div><h2 id="methods-title">检测项目 <span id="method-total" class="small-count">0/5</span></h2><span class="sub" id="model-note">选择模型后配置检测</span></div>
+      <div class="segmented" aria-label="检测预设"><button type="button" id="quick" aria-pressed="false">快速</button><button type="button" id="all" aria-pressed="false">全部</button><button type="button" id="clear" aria-pressed="false">清空</button></div>
+    </div>
+    <div class="method-grid">
+      <label class="method">
+        <span class="method-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v14h16M7 15l4-5 3 3 5-7"/></svg></span>
+        <span class="method-copy"><strong>默认 top_p</strong><span>采样参数回显</span></span><span class="times">1 次</span><input type="checkbox" value="top_p" disabled>
+      </label>
+      <label class="method">
+        <span class="method-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h2m2-5v10m4-13v16m4-11v6m4-9v12m2-6h1"/></svg></span>
+        <span class="method-copy"><strong>原生音频</strong><span>静音 WAV 兼容性</span></span><span class="times">1 次</span><input type="checkbox" value="audio" disabled>
+      </label>
+      <label class="method">
+        <span class="method-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14.3V5a2 2 0 0 1 4 0v9.3a4 4 0 1 1-4 0Z"/><path d="M12 10v7m5-9h3m-3 4h2"/></svg></span>
+        <span class="method-copy"><strong>Temperature</strong><span>显式 0.2 支持情况</span></span><span class="times">1 次</span><input type="checkbox" value="temperature" disabled>
+      </label>
+      <label class="method">
+        <span class="method-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.3 4.8M4 4v5h5m3-2v5l3 2"/></svg></span>
+        <span class="method-copy"><strong>Persistent</strong><span>单项覆盖 effort 为 disabled</span></span><span class="times">1 次</span><input type="checkbox" value="persistent" disabled>
+      </label>
+      <label class="method fingerprint-method">
+        <span class="method-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0v2m-9 1v-3a3 3 0 0 1 6 0v3c0 3-.9 5.4-2 7m-1-10v3c0 2.7-.7 5.3-2 7M6 13c0 2-.4 4-1 5m13-4c0 2-.2 3-.7 4M3 10a9 9 0 0 1 18 0v4"/></svg></span>
+        <span class="method-copy"><strong>Dubias 行为指纹</strong><span>89 个参考模型的本地排名</span></span><span class="times">3 次</span><input type="checkbox" value="fingerprint" disabled>
+      </label>
+    </div>
+    <div class="method-footer">
+      <details class="help"><summary>检测说明</summary>
+        <div class="help-content">
+          <dl><dt>默认 top_p</dt><dd>读取 SSE 元数据。Astra 6.3 的 1.00 / 0.98 仅为社区观察，其他模型只报告数值。</dd>
+          <dt>原生音频</dt><dd>发送 1 秒静音 WAV，检查输入兼容性，不证明模型听懂音频。</dd>
+          <dt>Temperature</dt><dd>显式发送 0.2，区分参数拒绝、回显及无回显。</dd>
+          <dt>Persistent</dt><dd>只有本项固定发送 disabled，不启动长任务；不支持不表示异常路由。</dd>
+          <dt>行为指纹</dt><dd>三道数字序列题，在冻结参考库内排名；参考库未收录时不作身份判断。</dd></dl>
+          <p>强度选项来自 Magpie 目录，账号实际支持情况由服务端响应决定。能力探测使用短指令 Reply only with OK.，指纹使用 SDK 任务，不注入 Codex 完整系统提示词。</p>
+        </div>
+      </details>
+      <span id="count" class="count">最多 0 次请求</span>
+    </div>
+  </section>
+
+  <div class="runbar">
+    <div class="run-message" id="notice" role="status" aria-live="polite">正在读取本机账号…</div>
+    <div class="run-buttons"><button type="button" id="cancel" class="quiet-btn" hidden disabled>取消</button>
+      <button type="button" id="run" class="primary-btn" aria-label="使用所选账号和模型检测" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg><span id="run-label">开始检测</span></button>
+    </div>
+  </div>
+  <div id="progress" class="progress" hidden role="progressbar" aria-label="检测中"><i></i></div>
+
+  <section id="results" class="card results-card" hidden aria-labelledby="result-title">
+    <div class="card-head">
+      <div><h2 id="result-title">最近一次检测</h2><span id="target" class="sub"></span></div>
+      <span class="result-count" id="result-count"></span>
+    </div>
+    <div id="rows" class="result-list"></div>
+    <div class="result-foot"><span>仅报告证据，不直接判定模型身份。</span><details class="raw"><summary>完整观测 JSON</summary><pre id="raw"></pre></details></div>
+  </section>
+
+  <footer class="footnote">模型请求使用所选订阅额度 · 指纹在本机计算 · 不保存检测历史</footer>
+</main>
+</body>
+</html>
